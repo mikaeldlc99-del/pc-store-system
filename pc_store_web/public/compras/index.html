@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Compras y Proveedores | PC Store</title>
+    <link rel="stylesheet" href="../shared/styles.css" />
+    <style>
+      .pos-grid {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr;
+        gap: 1.2rem;
+        margin-bottom: 2rem;
+      }
+      .panel-pos {
+        background: var(--bg-tarjeta);
+        border: 1px solid var(--borde);
+        border-radius: 10px;
+        padding: 1.25rem;
+      }
+      .panel-pos h2 {
+        margin-top: 0;
+        font-size: 1.15rem;
+        border-bottom: 1px solid var(--borde);
+        padding-bottom: 0.6rem;
+      }
+      .resumen-totales {
+        background: var(--bg-cabecera-tabla);
+        padding: 1rem;
+        border-radius: 8px;
+        margin-top: 1rem;
+      }
+      .fila-total {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0.4rem;
+        color: var(--texto-secundario);
+      }
+      .fila-total.grande {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--texto-principal);
+        border-top: 1px solid var(--borde);
+        padding-top: 0.5rem;
+        margin-top: 0.5rem;
+      }
+      @media (max-width: 900px) {
+        .pos-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="contenedor" style="max-width: 1250px">
+      <header class="cabecera">
+        <div>
+          <h1>Compras y Abastecimiento</h1>
+          <p>
+            Registro de facturas de mayoristas, ingreso de lotes/series y costos
+          </p>
+        </div>
+        <button id="btnNuevoProveedor" class="btn btn-secundario">
+          + Nuevo Proveedor
+        </button>
+      </header>
+
+      <div id="alerta" class="alerta oculto"></div>
+
+      <!-- ZONA SUPERIOR: NUEVA COMPRA -->
+      <section class="pos-grid">
+        <!-- Izquierda: Agregar productos comprados -->
+        <div class="panel-pos">
+          <h2>1. Hardware Adquirido</h2>
+
+          <div class="campo">
+            <label for="comp_producto">Producto del Catálogo *</label>
+            <select id="comp_producto"></select>
+          </div>
+
+          <div class="grid-2">
+            <div class="campo">
+              <label for="comp_cantidad">Cantidad *</label>
+              <input type="number" id="comp_cantidad" min="1" value="1" />
+            </div>
+            <div class="campo">
+              <label for="comp_costo">Costo Unitario c/IGV (S/) *</label>
+              <input
+                type="number"
+                id="comp_costo"
+                step="0.01"
+                min="0"
+                placeholder="0.00"
+              />
+            </div>
+          </div>
+
+          <div class="campo" id="bloqueSeriesCompra" style="display: none">
+            <label for="comp_series"
+              >Números de Serie recibidos (1 por línea, exactos a la cantidad)
+              *</label
+            >
+            <textarea
+              id="comp_series"
+              rows="3"
+              placeholder="SN-001&#10;SN-002"
+            ></textarea>
+          </div>
+
+          <button
+            type="button"
+            id="btnAgregarLinea"
+            class="btn btn-primario"
+            style="width: 100%"
+          >
+            + Agregar a la Orden de Compra
+          </button>
+
+          <div class="tarjeta-tabla" style="margin-top: 1rem">
+            <table>
+              <thead>
+                <tr>
+                  <th>Producto</th>
+                  <th>Cant.</th>
+                  <th>Costo U.</th>
+                  <th>Subtotal</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="tablaDetalleCompra">
+                <tr>
+                  <td
+                    colspan="5"
+                    style="text-align: center; color: var(--texto-secundario)"
+                  >
+                    Sin ítems agregados
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Derecha: Datos del proveedor y factura -->
+        <div class="panel-pos">
+          <h2>2. Datos de Factura y Recepción</h2>
+          <form id="formCompra">
+            <div class="campo">
+              <label for="comp_proveedor">Proveedor Mayorista *</label>
+              <select id="comp_proveedor" required></select>
+            </div>
+
+            <div class="grid-2">
+              <div class="campo">
+                <label for="comp_almacen">Almacén que recibe *</label>
+                <select id="comp_almacen" required></select>
+              </div>
+              <div class="campo">
+                <label for="comp_empleado">Responsable Recepción *</label>
+                <select id="comp_empleado" required></select>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="campo">
+                <label for="comp_tipo">Comprobante *</label>
+                <select id="comp_tipo" required>
+                  <option value="FACTURA">FACTURA</option>
+                  <option value="GUIA">GUÍA REMISIÓN</option>
+                  <option value="BOLETA">BOLETA</option>
+                </select>
+              </div>
+              <div class="campo">
+                <label for="comp_fecha">Fecha Emisión *</label>
+                <input type="date" id="comp_fecha" required />
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="campo">
+                <label for="comp_serie">Serie *</label>
+                <input
+                  type="text"
+                  id="comp_serie"
+                  required
+                  maxlength="10"
+                  placeholder="F001"
+                />
+              </div>
+              <div class="campo">
+                <label for="comp_correlativo">Correlativo *</label>
+                <input
+                  type="text"
+                  id="comp_correlativo"
+                  required
+                  maxlength="15"
+                  placeholder="0004512"
+                />
+              </div>
+            </div>
+
+            <div class="resumen-totales">
+              <div class="fila-total">
+                <span>Subtotal:</span> <span id="lblSubCompra">S/ 0.00</span>
+              </div>
+              <div class="fila-total">
+                <span>IGV (18%):</span> <span id="lblIgvCompra">S/ 0.00</span>
+              </div>
+              <div class="fila-total grande">
+                <span>TOTAL COMPRA:</span>
+                <span id="lblTotCompra">S/ 0.00</span>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              class="btn btn-primario"
+              style="width: 100%; margin-top: 1rem; padding: 0.85rem"
+            >
+              Registrar Compra e Ingresar Stock
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- HISTORIAL DE COMPRAS -->
+      <h2 style="margin-bottom: 0.8rem">Historial de Compras</h2>
+      <section class="tarjeta-tabla">
+        <table>
+          <thead>
+            <tr>
+              <th>Comprobante</th>
+              <th>Fecha</th>
+              <th>Proveedor</th>
+              <th>Almacén Destino</th>
+              <th>Total</th>
+              <th>Estado</th>
+              <th class="texto-derecha">Detalle</th>
+            </tr>
+          </thead>
+          <tbody id="tablaCompras"></tbody>
+        </table>
+      </section>
+    </main>
+
+    <!-- Modal Nuevo Proveedor -->
+    <dialog id="modalProveedor" class="modal" style="max-width: 480px">
+      <form id="formProveedor">
+        <h2>Registrar Proveedor</h2>
+        <div class="grid-2">
+          <div class="campo">
+            <label for="prov_ruc">RUC (11 dígitos) *</label>
+            <input
+              type="text"
+              id="prov_ruc"
+              required
+              maxlength="11"
+              minlength="11"
+              placeholder="20100047218"
+            />
+          </div>
+          <div class="campo">
+            <label for="prov_tel">Teléfono</label>
+            <input type="text" id="prov_tel" maxlength="20" />
+          </div>
+        </div>
+        <div class="campo">
+          <label for="prov_razon">Razón Social *</label>
+          <input
+            type="text"
+            id="prov_razon"
+            required
+            maxlength="150"
+            placeholder="Ej. Deltron S.A. / Intcomex Perú"
+          />
+        </div>
+        <div class="campo">
+          <label for="prov_dir">Dirección Fiscal</label>
+          <input type="text" id="prov_dir" maxlength="200" />
+        </div>
+        <div class="grid-2">
+          <div class="campo">
+            <label for="prov_contacto">Ejecutivo de Ventas</label>
+            <input type="text" id="prov_contacto" maxlength="100" />
+          </div>
+          <div class="campo">
+            <label for="prov_email">Correo Contacto</label>
+            <input type="email" id="prov_email" maxlength="120" />
+          </div>
+        </div>
+        <div class="modal-acciones">
+          <button
+            type="button"
+            class="btn btn-secundario"
+            onclick="modalProveedor.close()"
+          >
+            Cancelar
+          </button>
+          <button type="submit" class="btn btn-primario">
+            Guardar Proveedor
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Modal Ver Detalle Compra -->
+    <dialog id="modalDetalleCompra" class="modal" style="max-width: 550px">
+      <h2 id="tituloDetalleCompra">Detalle de Compra</h2>
+      <div class="tarjeta-tabla">
+        <table>
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th>Producto</th>
+              <th>Cant.</th>
+              <th>Subtotal</th>
+            </tr>
+          </thead>
+          <tbody id="tablaItemsCompra"></tbody>
+        </table>
+      </div>
+      <div class="modal-acciones">
+        <button
+          type="button"
+          class="btn btn-secundario"
+          onclick="modalDetalleCompra.close()"
+        >
+          Cerrar
+        </button>
+      </div>
+    </dialog>
+
+    <script src="../shared/utils.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catálogo de Productos | PC Store</title>
+    <link rel="stylesheet" href="../shared/styles.css">
+</head>
+<body>
+
+    <main class="contenedor" style="max-width: 1200px;">
+        <header class="cabecera">
+            <div>
+                <h1>Catálogo de Hardware y Laptops</h1>
+                <p>Gestión de SKUs, precios, garantías y especificaciones técnicas</p>
+            </div>
+            <div style="display:flex; gap:0.5rem;">
+                <button id="btnNuevaCat" class="btn btn-secundario">+ Categoría</button>
+                <button id="btnNuevaMarca" class="btn btn-secundario">+ Marca</button>
+                <button id="btnNuevo" class="btn btn-primario">+ Nuevo Producto</button>
+            </div>
+        </header>
+
+        <div id="alerta" class="alerta oculto"></div>
+
+        <section class="tarjeta-tabla">
+            <table>
+                <thead>
+                    <tr>
+                        <th>SKU</th>
+                        <th>Producto / Modelo</th>
+                        <th>Categoría / Marca</th>
+                        <th>P. Compra</th>
+                        <th>P. Venta</th>
+                        <th>Stock Global</th>
+                        <th>Serie</th>
+                        <th class="texto-derecha">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tablaProductos"></tbody>
+            </table>
+        </section>
+    </main>
+
+    <!-- Modal Producto -->
+    <dialog id="modalProducto" class="modal" style="max-width: 650px;">
+        <form id="formProducto">
+            <h2 id="tituloModal">Nuevo Producto</h2>
+            <input type="hidden" id="productoId">
+
+            <div class="grid-2">
+                <div class="campo">
+                    <label for="categoria_id">Categoría *</label>
+                    <select id="categoria_id" required></select>
+                </div>
+                <div class="campo">
+                    <label for="marca_id">Marca *</label>
+                    <select id="marca_id" required></select>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="campo">
+                    <label for="sku">Código SKU *</label>
+                    <input type="text" id="sku" required maxlength="40" placeholder="GPU-MSI-4070S">
+                </div>
+                <div class="campo">
+                    <label for="codigo_barras">Código de Barras (EAN/UPC)</label>
+                    <input type="text" id="codigo_barras" maxlength="50" placeholder="4711377168902">
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="campo">
+                    <label for="nombre">Nombre Comercial *</label>
+                    <input type="text" id="nombre" required maxlength="180" placeholder="Tarjeta de Video RTX 4070 SUPER 12GB">
+                </div>
+                <div class="campo">
+                    <label for="modelo">Modelo Exacto *</label>
+                    <input type="text" id="modelo" required maxlength="80" placeholder="VENTUS 2X OC">
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="campo">
+                    <label for="precio_compra">Precio Compra (S/) *</label>
+                    <input type="number" id="precio_compra" step="0.01" min="0" required placeholder="2450.00">
+                </div>
+                <div class="campo">
+                    <label for="precio_venta">Precio Venta (S/) *</label>
+                    <input type="number" id="precio_venta" step="0.01" min="0" required placeholder="2890.00">
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="campo">
+                    <label for="garantia_meses">Garantía (Meses) *</label>
+                    <input type="number" id="garantia_meses" min="0" max="120" value="12" required>
+                </div>
+                <div class="campo">
+                    <label for="stock_minimo">Stock Mínimo Alerta *</label>
+                    <input type="number" id="stock_minimo" min="0" value="3" required>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="campo">
+                    <label for="requiere_serie">¿Controlar por Número de Serie?</label>
+                    <select id="requiere_serie">
+                        <option value="1">Sí (CPUs, GPUs, Laptops, Placas)</option>
+                        <option value="0">No (Cables, pastas térmicas, accesorios)</option>
+                    </select>
+                </div>
+                <div class="campo" id="grupoActivo">
+                    <label for="activo">Estado en Catálogo</label>
+                    <select id="activo">
+                        <option value="1">Activo</option>
+                        <option value="0">Descontinuado / Inactivo</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="campo">
+                <label for="especificaciones">Especificaciones Técnicas (Formato JSON opcional)</label>
+                <textarea id="especificaciones" rows="3" placeholder='{"vram": "12GB GDDR6X", "bus": "192-bit", "tdp": "220W"}'></textarea>
+            </div>
+
+            <div class="modal-acciones">
+                <button type="button" id="btnCancelar" class="btn btn-secundario">Cancelar</button>
+                <button type="submit" class="btn btn-primario">Guardar Producto</button>
+            </div>
+        </form>
+    </dialog>
+
+        <!-- Modal Propio: Nueva Categoría -->
+    <dialog id="modalCategoria" class="modal" style="max-width: 420px;">
+        <form id="formCategoria">
+            <h2>Nueva Categoría</h2>
+            <div class="campo">
+                <label for="cat_nombre">Nombre de la Categoría *</label>
+                <input type="text" id="cat_nombre" required maxlength="80" placeholder="Ej. Refrigeración Líquida">
+            </div>
+            <div class="campo">
+                <label for="cat_padre">Categoría Padre (Opcional)</label>
+                <select id="cat_padre">
+                    <option value="">Ninguna (Categoría Principal)</option>
+                </select>
+            </div>
+            <div class="modal-acciones">
+                <button type="button" class="btn btn-secundario" onclick="modalCategoria.close()">Cancelar</button>
+                <button type="submit" class="btn btn-primario">Guardar Categoría</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Modal Propio: Nueva Marca -->
+    <dialog id="modalMarca" class="modal" style="max-width: 420px;">
+        <form id="formMarca">
+            <h2>Nueva Marca</h2>
+            <div class="campo">
+                <label for="marca_nombre">Nombre de la Marca *</label>
+                <input type="text" id="marca_nombre" required maxlength="60" placeholder="Ej. Corsair">
+            </div>
+            <div class="campo">
+                <label for="marca_pais">País de Origen (Opcional)</label>
+                <input type="text" id="marca_pais" maxlength="50" placeholder="Ej. Estados Unidos">
+            </div>
+            <div class="modal-acciones">
+                <button type="button" class="btn btn-secundario" onclick="modalMarca.close()">Cancelar</button>
+                <button type="submit" class="btn btn-primario">Guardar Marca</button>
+            </div>
+        </form>
+    </dialog>
+
+
+    <script src="../shared/utils.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

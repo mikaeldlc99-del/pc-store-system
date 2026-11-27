@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Servicio Técnico y Garantías (RMA) | PC Store</title>
+    <link rel="stylesheet" href="../shared/styles.css">
+</head>
+<body>
+
+    <main class="contenedor" style="max-width: 1250px;">
+        <header class="cabecera">
+            <div>
+                <h1>Servicio Técnico y Garantías (RMA)</h1>
+                <p>Recepción de hardware por número de serie, diagnóstico y trazabilidad</p>
+            </div>
+            <button id="btnNuevoRMA" class="btn btn-primario">+ Nuevo Ticket RMA</button>
+        </header>
+
+        <div id="alerta" class="alerta oculto"></div>
+
+        <!-- Tabla de Tickets RMA -->
+        <section class="tarjeta-tabla">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Ticket</th>
+                        <th>Fecha Recepción</th>
+                        <th>Cliente</th>
+                        <th>Producto / Serie (S/N)</th>
+                        <th>Falla Reportada</th>
+                        <th>Estado</th>
+                        <th class="texto-derecha">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tablaRMA"></tbody>
+            </table>
+        </section>
+    </main>
+
+    <!-- Modal 1: Nuevo Ticket RMA -->
+    <dialog id="modalNuevoRMA" class="modal" style="max-width: 560px;">
+        <form id="formNuevoRMA">
+            <h2>Registrar Ingreso a Garantía (RMA)</h2>
+
+            <div class="campo">
+                <label for="rma_serie_select">Seleccionar Serie Vendida (Opcional - autocompleta datos)</label>
+                <select id="rma_serie_select">
+                    <option value="">-- Buscar serie vendida o llenar manualmente --</option>
+                </select>
+            </div>
+
+            <div class="grid-2">
+                <div class="campo">
+                    <label for="rma_cliente">Cliente *</label>
+                    <select id="rma_cliente" required></select>
+                </div>
+                <div class="campo">
+                    <label for="rma_producto">Producto *</label>
+                    <select id="rma_producto" required></select>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="campo">
+                    <label for="rma_tecnico">Técnico Asignado *</label>
+                    <select id="rma_tecnico" required></select>
+                </div>
+                <div class="campo">
+                    <label for="rma_venta_id">ID Venta Referencia (Opcional)</label>
+                    <input type="number" id="rma_venta_id" placeholder="Ej. 1">
+                </div>
+            </div>
+
+            <div class="campo">
+                <label for="rma_falla">Descripción de la Falla Reportada *</label>
+                <textarea id="rma_falla" rows="3" required placeholder="Ej. No da video en puertos DisplayPort bajo carga..."></textarea>
+            </div>
+
+            <div class="modal-acciones">
+                <button type="button" class="btn btn-secundario" onclick="modalNuevoRMA.close()">Cancelar</button>
+                <button type="submit" class="btn btn-primario">Abrir Ticket RMA</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Modal 2: Gestionar Diagnóstico y Estado -->
+    <dialog id="modalGestionRMA" class="modal" style="max-width: 600px;">
+        <form id="formGestionRMA">
+            <h2 id="tituloGestionRMA">Actualizar Ticket RMA</h2>
+            <input type="hidden" id="gest_rma_id">
+
+            <div class="grid-2">
+                <div class="campo">
+                    <label for="gest_estado">Nuevo Estado *</label>
+                    <select id="gest_estado" required>
+                        <option value="recibido">Recibido</option>
+                        <option value="en_revision">En Revisión Técnica</option>
+                        <option value="reparado">Reparado</option>
+                        <option value="cambio_producto">Cambio de Producto</option>
+                        <option value="rechazado">Rechazado (Fuera de garantía)</option>
+                        <option value="entregado">Entregado al Cliente</option>
+                    </select>
+                </div>
+                <div class="campo">
+                    <label for="gest_costo">Costo Reparación (S/ - 0 si cubre garantía)</label>
+                    <input type="number" id="gest_costo" step="0.01" min="0" value="0.00">
+                </div>
+            </div>
+
+            <div class="campo">
+                <label for="gest_empleado">Técnico que actualiza *</label>
+                <select id="gest_empleado" required></select>
+            </div>
+
+            <div class="campo">
+                <label for="gest_diagnostico">Diagnóstico Técnico</label>
+                <textarea id="gest_diagnostico" rows="2" placeholder="Resultado de pruebas en banco..."></textarea>
+            </div>
+
+            <div class="campo">
+                <label for="gest_notas">Nota para el Historial de Seguimiento *</label>
+                <input type="text" id="gest_notas" required placeholder="Ej. Se validó falla de fábrica, procede cambio">
+            </div>
+
+            <div class="modal-acciones">
+                <button type="button" class="btn btn-secundario" onclick="modalGestionRMA.close()">Cancelar</button>
+                <button type="submit" class="btn btn-primario">Guardar Avance</button>
+            </div>
+        </form>
+
+        <hr style="border-color: var(--borde); margin: 1.2rem 0;">
+        <h3 style="font-size: 0.95rem; margin-bottom: 0.5rem;">Historial de Estados del Ticket</h3>
+        <div class="tarjeta-tabla" style="max-height: 180px; overflow-y: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Cambio</th>
+                        <th>Técnico</th>
+                        <th>Nota</th>
+                    </tr>
+                </thead>
+                <tbody id="tablaHistorialRMA"></tbody>
+            </table>
+        </div>
+    </dialog>
+
+    <script src="../shared/utils.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,214 @@
+Paso 1. Estructura de carpetas
+pc_store_web/
+├── package.json
+├── server.js              <-- Backend API en JavaScript (Node.js + Express)
+└── public/                <-- Tu Frontend puro
+    └── cargos/
+        ├── index.html
+        ├── estilos.css
+        └── app.js
+
+
+Paso 2: Instalar Node.js e inicializar el backend
+npm init -y
+npm install express mysql2 cors
+
+• express: Crea el servidor web y las rutas de la API (/api/cargos).
+• mysql2: Driver oficial y moderno para conectar Node.js con MySQL 8.0+.
+• cors: Permite peticiones limpias entre el navegador y tu servidor.
+
+Paso 3: Crear el servidor API en JavaScript (server.js)
+Crea el archivo server.js en la raíz (pc_store_web/server.js). Este archivo conecta con MySQL y expone las 4 operaciones básicas (CRUD).
+
+
+Paso 4. Estructura HTML (public/cargos/index.html)
+
+Crea la carpeta public, dentro crea cargos y dentro guarda index.html. Usa la etiqueta nativa <dialog> para la ventana emergente sin librerías externas.
+
+Paso 5. Diseño Visual CSS (public/cargos/estilos.css)
+
+Crea estilos.css dentro de public/cargos/. Usa variables CSS (:root) para que puedas cambiar colores fácilmente en todas tus futuras pantallas.
+
+Paso 6. Lógica Frontend JS (public/cargos/app.js)
+
+Crea app.js dentro de public/cargos/. Este archivo conecta los botones del HTML con las rutas de server.js usando fetch.
+
+Paso 7. Cómo ejecutarlo
+
+1. Verifica que tu servicio MySQL esté encendido.
+
+node server.js
+
+Estructura
+pc_store_web/
+├── server.js
+└── public/
+    ├── index.html             <-- Pantalla principal (Dashboard / Menú)
+    │
+    ├── shared/                <-- Archivos REUTILIZABLES (se escriben 1 sola vez)
+    │   ├── estilos.css        <-- Un solo CSS para TODAS las pantallas
+    │   └── utils.js           <-- Funciones comunes (alertas, menú lateral, fetch)
+    │
+    ├── cargos/                <-- Módulo 1: Cargos
+    │   ├── index.html
+    │   └── app.js             <-- Solo la lógica específica de Cargos
+    │
+    ├── empleados/             <-- Módulo 2: Empleados
+    │   ├── index.html
+    │   └── app.js             <-- Solo la lógica específica de Empleados
+    │
+    ├── productos/             <-- Módulo 3: Productos (incluye categorías y marcas)
+    │   ├── index.html
+    │   └── app.js
+    │
+    ├── inventario/            <-- Módulo 4: Almacenes, Stock, Series y Kardex
+    │   ├── index.html
+    │   └── app.js
+    │
+    ├── compras/               <-- Módulo 5: Proveedores + Compras + Detalle
+    │   ├── index.html
+    │   └── app.js
+    │
+    ├── ventas/                <-- Módulo 6: Clientes + Ventas + Detalle + Pagos
+    │   ├── index.html
+    │   └── app.js
+    │
+    └── rma/                   <-- Módulo 7: Garantías y Órdenes de Servicio
+        ├── index.html
+        └── app.js
+
+
+Paso 1: Instalar bcryptjs (Terminal en VS Code)
+Para que las contraseñas de los empleados se guarden encriptadas en MySQL (como en un sistema real), instalaremos una librería ligera llamada bcryptjs.
+
+npm install bcryptjs
+
+Paso 2: Archivos compartidos (public/shared/)
+
+Paso 3: Agregar las rutas de empleados en server.js
+// Arriba en server.js, junto a los otros require:
+const bcrypt = require('bcryptjs');
+
+Paso 4: Crear la carpeta public/empleados/
+
+
+**Para mantener el código limpio y reutilizable (sin repetir archivos innecesarios), en una sola pantalla de productos/ gestionarás los productos junto con un modal rápido para crear categorías o marcas nuevas al vuelo, además de guardar las especificaciones técnicas de hardware (socket, VRAM, RAM, etc.) directamente en la columna JSON de MySQL.
+
+Paso 1: Actualizar el menú en public/shared/utils.js
+
+Agrega el enlace a Productos en la barra de navegación dentro de public/shared/utils.js:
+
+Paso 2: Agregar las rutas de Catálogo en server.js
+Pega este bloque en server.js (antes de app.listen). Incluye los endpoints para listar categorías/marcas y el CRUD completo de productos con soporte para el campo especificaciones (JSON):
+
+Crea dentro de public/ la carpeta productos con index.html y app.js:
+
+Paso 1: Reemplazar los modales en public/productos/index.html
+
+Paso 2: Actualizar el endpoint de categorías en server.js
+
+
+El siguiente paso lógico en el flujo real de la tienda es el Módulo de Almacén e Inventario, que conecta con tus tablas almacenes, inventario, productos_series y movimientos_inventario (Kardex).
+
+En una sola pantalla (public/inventario/) podrás:
+1. Ver el stock real por sede/almacén (Tienda Principal, Almacén Central, etc.) y editar su ubicación física en pasillo/estante.
+2. Registrar ingresos de mercadería / números de serie (o usar el procedimiento almacenado sp_trasladar_producto que creamos en MySQL para mover hardware entre sedes).
+
+Paso 1: Actualizar la barra de navegación en public/shared/utils.js
+
+Paso 2: Agregar las rutas de Almacén e Inventario en server.js
+
+Paso 3: Crear la carpeta public/inventario/
+Crea dentro de public/ la carpeta inventario con index.html y app.js:
+
+***Ventas y Punto de Venta (POS).***
+Esta pantalla integrará las tablas clientes, metodos_pago, ventas, detalle_ventas y pagos_venta, permitiendo:
+1. Emitir Boletas o Facturas con cálculo automático de Subtotal e IGV (18%) y correlativo automático por serie (B001 / F001).
+2. Seleccionar el número de serie exacto cuando agregas hardware al carrito (filtrando solo las series disponibles en esa tienda).
+3. Registrar pagos simples o mixtos (ej. parte en Yape/Plin y parte en Efectivo/Tarjeta).
+4. Registrar clientes nuevos sin salir de la venta y consultar el historial de comprobantes emitidos.
+
+
+Paso 1: Actualizar el menú en public/shared/utils.js
+
+Agrega el enlace Ventas (POS) en public/shared/utils.js:
+
+Paso 2: Agregar las rutas de Ventas, Clientes y Pagos en server.js
+
+
+Paso 3: Crear la carpeta public/ventas/
+
+Crea dentro de public/ la carpeta ventas con index.html y app.js:
+
+¡Sigamos! Ahora vamos a construir el Módulo de Compras y Proveedores (proveedores, compras y detalle_compras), que cierra el ciclo de abastecimiento de tu tienda.
+
+Con este módulo podrás:
+1. Registrar proveedores (con RUC, razón social y contacto) mediante un modal limpio.
+2. Ingresar facturas o guías de compra seleccionando la sede destino, agregando varios productos con su costo de compra y (si el hardware lo requiere) digitando los números de serie nuevos que llegan en la caja.
+3. Alimentar el inventario automáticamente: Al guardar la compra, el Trigger de MySQL sumará el stock al almacén seleccionado y registrará la entrada en el Kardex.
+
+Paso 1: Actualizar el menú en public/shared/utils.js
+
+Paso 2: Agregar las rutas de Proveedores y Compras en server.js
+
+
+Paso 3: Crear la carpeta public/compras/
+
+Crea dentro de public/ la carpeta compras con index.html y app.js:
+
+Vamos con el último módulo operativo del sistema: Servicio Técnico y Garantías (RMA) (garantias_rma y historial_rma), manteniendo el formato ordenado: HTML primero y JavaScript después.
+
+Con esta pantalla podrás:
+1. Abrir un ticket RMA buscando directamente por número de serie vendido (detectando automáticamente a qué cliente y producto pertenece) o ingresando el caso manualmente.
+2. Actualizar el estado y diagnóstico técnico (Recibido → En Revisión → Reparado / Cambio de Equipo / Entregado), guardando cada cambio de estado en la tabla auditora historial_rma.
+
+Aquí tienes el cierre completo del sistema con el Dashboard Principal (public/index.html), manteniendo el orden: HTML primero y JavaScript después.
+Al entrar a http://localhost:3000/, verás 4 tarjetas con indicadores reales extraídos de MySQL en tiempo real, una tabla de alerta con los productos que tienen stock crítico y accesos directos a todos los módulos.
+
+
+1. Código HTML (public/index.html)
+
+Crea el archivo index.html directamente dentro de la carpeta public/ (pc_store_web/public/index.html):
+
+
+2. Código JavaScript
+
+
+A. Actualizar la marca del menú en public/shared/utils.js
+
+Cambia href="/cargos/" por href="/" en el enlace de la marca para que al hacer clic en PC Store Admin te lleve siempre al Dashboard:
+
+
+B. Lógica del Dashboard (public/dashboard.js)
+
+Crea dashboard.js dentro de public/ (pc_store_web/public/dashboard.js):
+
+
+
+Para subir tu proyecto pc_store_web a GitHub de forma profesional, crea primero un archivo .gitignore para no subir la carpeta pesada node_modules/, incluye una carpeta database/ con tu script .sql para que cualquiera pueda replicarlo y luego súbelo desde la terminal de VS Code.
+
+Paso 1: Preparar la estructura del repositorio
+
+Dentro de tu carpeta pc_store_web/, crea estos 3 archivos en la raíz para dejar el repositorio limpio y documentado:
+
+1.gitignore (Evita subir dependencias pesadas o credenciales sensibles):
+node_modules/
+.env
+.DS_Store
+
+
+…or create a new repository on the command line
+echo "# pc-store-system" >> README.md
+git init
+git add README.md
+git commit -m "first commit"
+git branch -M main
+git remote add origin https://github.com/mikaeldlc99-del/pc-store-system.git
+git push -u origin main
+
+
+…or push an existing repository from the command line
+git remote add origin https://github.com/mikaeldlc99-del/pc-store-system.git
+git branch -M main
+git push -u origin main
+

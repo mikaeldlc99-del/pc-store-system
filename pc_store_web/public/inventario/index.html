@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Almacén e Inventario | PC Store</title>
+    <link rel="stylesheet" href="../shared/styles.css">
+</head>
+<body>
+
+    <main class="contenedor" style="max-width: 1200px;">
+        <header class="cabecera">
+            <div>
+                <h1>Almacén, Stock y Kardex</h1>
+                <p>Control de existencias por sede, ubicación en estantes y números de serie</p>
+            </div>
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <select id="filtroAlmacen" style="min-width:190px;">
+                    <option value="">Todos los almacenes</option>
+                </select>
+                <button id="btnNuevoAlmacen" class="btn btn-secundario">+ Sede/Almacén</button>
+                <button id="btnVerKardex" class="btn btn-secundario">Ver Kardex</button>
+                <button id="btnIngreso" class="btn btn-primario">+ Ingresar Stock</button>
+            </div>
+        </header>
+
+        <div id="alerta" class="alerta oculto"></div>
+
+        <!-- Tabla Principal de Inventario -->
+        <section class="tarjeta-tabla">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Almacén / Sede</th>
+                        <th>SKU</th>
+                        <th>Producto</th>
+                        <th>Ubicación</th>
+                        <th>Stock Físico</th>
+                        <th>Reservado</th>
+                        <th class="texto-derecha">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tablaInventario"></tbody>
+            </table>
+        </section>
+    </main>
+
+    <!-- Modal 1: Ingresar Stock / Series -->
+    <dialog id="modalIngreso" class="modal" style="max-width: 520px;">
+        <form id="formIngreso">
+            <h2>Ingreso de Mercadería a Almacén</h2>
+            
+            <div class="grid-2">
+                <div class="campo">
+                    <label for="ing_almacen">Almacén Destino *</label>
+                    <select id="ing_almacen" required></select>
+                </div>
+                <div class="campo">
+                    <label for="ing_empleado">Responsable *</label>
+                    <select id="ing_empleado" required></select>
+                </div>
+            </div>
+
+            <div class="campo">
+                <label for="ing_producto">Producto *</label>
+                <select id="ing_producto" required></select>
+            </div>
+
+            <div class="grid-2">
+                <div class="campo">
+                    <label for="ing_cantidad">Cantidad a Ingresar *</label>
+                    <input type="number" id="ing_cantidad" min="1" value="1" required>
+                </div>
+                <div class="campo">
+                    <label for="ing_observacion">Motivo / Documento</label>
+                    <input type="text" id="ing_observacion" placeholder="Ej. Inventario inicial / Guía 001">
+                </div>
+            </div>
+
+            <div class="campo" id="bloqueSeries" style="display:none;">
+                <label for="ing_series">Números de Serie (1 por línea, exactos a la cantidad) *</label>
+                <textarea id="ing_series" rows="4" placeholder="SN-RTX4070-001&#10;SN-RTX4070-002"></textarea>
+            </div>
+
+            <div class="modal-acciones">
+                <button type="button" class="btn btn-secundario" onclick="modalIngreso.close()">Cancelar</button>
+                <button type="submit" class="btn btn-primario">Registrar Ingreso</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Modal 2: Ver Series de un Producto -->
+    <dialog id="modalSeries" class="modal" style="max-width: 500px;">
+        <h2 id="tituloSeries">Números de Serie</h2>
+        <div class="tarjeta-tabla" style="max-height: 300px; overflow-y: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>N° Serie (S/N)</th>
+                        <th>Estado</th>
+                        <th>Ingreso</th>
+                    </tr>
+                </thead>
+                <tbody id="tablaSeries"></tbody>
+            </table>
+        </div>
+        <div class="modal-acciones">
+            <button type="button" class="btn btn-secundario" onclick="modalSeries.close()">Cerrar</button>
+        </div>
+    </dialog>
+
+    <!-- Modal 3: Editar Ubicación Pasillo -->
+    <dialog id="modalUbicacion" class="modal" style="max-width: 380px;">
+        <form id="formUbicacion">
+            <h2>Ubicación Física</h2>
+            <input type="hidden" id="ubi_almacen">
+            <input type="hidden" id="ubi_producto">
+            <div class="campo">
+                <label for="ubi_texto">Pasillo / Estante / Nivel</label>
+                <input type="text" id="ubi_texto" maxlength="30" placeholder="Ej. Pasillo B - Estante 03">
+            </div>
+            <div class="modal-acciones">
+                <button type="button" class="btn btn-secundario" onclick="modalUbicacion.close()">Cancelar</button>
+                <button type="submit" class="btn btn-primario">Guardar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Modal 4: Nuevo Almacén -->
+    <dialog id="modalAlmacen" class="modal" style="max-width: 420px;">
+        <form id="formAlmacen">
+            <h2>Nuevo Almacén / Tienda</h2>
+            <div class="campo">
+                <label for="alm_nombre">Nombre de Sede *</label>
+                <input type="text" id="alm_nombre" required maxlength="80" placeholder="Ej. Tienda Compuplaza">
+            </div>
+            <div class="campo">
+                <label for="alm_direccion">Dirección *</label>
+                <input type="text" id="alm_direccion" required maxlength="200" placeholder="Av. Garcilaso de la Vega 1250">
+            </div>
+            <div class="grid-2">
+                <div class="campo">
+                    <label for="alm_telefono">Teléfono</label>
+                    <input type="text" id="alm_telefono" maxlength="20">
+                </div>
+                <div class="campo">
+                    <label for="alm_principal">¿Tienda Principal?</label>
+                    <select id="alm_principal">
+                        <option value="0">No (Sucursal/Almacén)</option>
+                        <option value="1">Sí (Sede Principal)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-acciones">
+                <button type="button" class="btn btn-secundario" onclick="modalAlmacen.close()">Cancelar</button>
+                <button type="submit" class="btn btn-primario">Crear Sede</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Modal 5: Historial Kardex -->
+    <dialog id="modalKardex" class="modal" style="max-width: 900px;">
+        <h2>Kardex — Últimos 30 Movimientos</h2>
+        <div class="tarjeta-tabla" style="max-height: 400px; overflow-y: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Almacén</th>
+                        <th>Producto</th>
+                        <th>Tipo</th>
+                        <th>Cant.</th>
+                        <th>Saldo</th>
+                        <th>Responsable</th>
+                    </tr>
+                </thead>
+                <tbody id="tablaKardex"></tbody>
+            </table>
+        </div>
+        <div class="modal-acciones">
+            <button type="button" class="btn btn-secundario" onclick="modalKardex.close()">Cerrar</button>
+        </div>
+    </dialog>
+
+    <script src="../shared/utils.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

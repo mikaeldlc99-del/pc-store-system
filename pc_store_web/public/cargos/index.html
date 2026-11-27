@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Cargos | PC Store</title>
+    <link rel="stylesheet" href="../shared/styles.css">
+</head>
+<body>
+
+    <main class="contenedor">
+        <!-- Encabezado superior -->
+        <header class="cabecera">
+            <div>
+                <h1>Gestión de Cargos (Puestos)</h1>
+                <p>Módulo de Recursos Humanos · Base de datos: <code>pc_store_db</code></p>
+            </div>
+            <button id="btnNuevo" class="btn btn-primario">+ Nuevo Cargo</button>
+        </header>
+
+        <!-- Caja de notificaciones (éxito o error) -->
+        <div id="alerta" class="alerta oculto"></div>
+
+        <!-- Contenedor de la tabla -->
+        <section class="tarjeta-tabla">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nombre del Cargo</th>
+                        <th>Descripción</th>
+                        <th>Sueldo Base</th>
+                        <th class="texto-derecha">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tablaCargos">
+                    <!-- JavaScript insertará las filas aquí automáticamente -->
+                </tbody>
+            </table>
+        </section>
+    </main>
+
+    <!-- Ventana Modal nativa para Crear y Editar -->
+    <dialog id="modalCargo" class="modal">
+        <form id="formCargo">
+            <h2 id="tituloModal">Nuevo Cargo</h2>
+            
+            <!-- Campo oculto: vacío = Crear, con número = Editar -->
+            <input type="hidden" id="cargoId">
+
+            <div class="campo">
+                <label for="nombre">Nombre del Cargo *</label>
+                <input type="text" id="nombre" required maxlength="60" placeholder="Ej. Técnico Ensamblador">
+            </div>
+
+            <div class="campo">
+                <label for="descripcion">Descripción del Puesto</label>
+                <textarea id="descripcion" rows="3" maxlength="255" placeholder="Responsabilidades principales..."></textarea>
+            </div>
+
+            <div class="campo">
+                <label for="sueldo_base">Sueldo Base (S/ PEN) *</label>
+                <input type="number" id="sueldo_base" step="0.01" min="0" required placeholder="1500.00">
+            </div>
+
+            <div class="modal-acciones">
+                <button type="button" id="btnCancelar" class="btn btn-secundario">Cancelar</button>
+                <button type="submit" class="btn btn-primario">Guardar Datos</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Conexión con nuestro archivo JavaScript -->
+    <script src="../shared/utils.js"></script>
+    <script src="app.js"></script>
+
+</body>
+</html>
