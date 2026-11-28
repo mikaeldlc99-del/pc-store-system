@@ -1,320 +1,295 @@
 <!doctype html>
 <html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Ventas y Facturación (POS) | PC Store</title>
-    <link rel="stylesheet" href="../shared/styles.css" />
-    <style>
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ventas y Facturación (POS) | PC Store</title>
+  <link rel="stylesheet" href="../shared/styles.css" />
+  <style>
+    .pos-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 1.2rem;
+      margin-bottom: 2rem;
+    }
+
+    .panel-pos {
+      background: var(--bg-tarjeta);
+      border: 1px solid var(--borde);
+      border-radius: 10px;
+      padding: 1.25rem;
+    }
+
+    .panel-pos h2 {
+      margin-top: 0;
+      font-size: 1.15rem;
+      border-bottom: 1px solid var(--borde);
+      padding-bottom: 0.6rem;
+    }
+
+    .resumen-totales {
+      background: var(--bg-cabecera-tabla);
+      padding: 1rem;
+      border-radius: 8px;
+      margin-top: 1rem;
+    }
+
+    .fila-total {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.4rem;
+      color: var(--texto-secundario);
+    }
+
+    .fila-total.grande {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--texto-principal);
+      border-top: 1px solid var(--borde);
+      padding-top: 0.5rem;
+      margin-top: 0.5rem;
+    }
+
+    @media (max-width: 900px) {
       .pos-grid {
-        display: grid;
-        grid-template-columns: 1.4fr 1fr;
-        gap: 1.2rem;
-        margin-bottom: 2rem;
+        grid-template-columns: 1fr;
       }
-      .panel-pos {
-        background: var(--bg-tarjeta);
-        border: 1px solid var(--borde);
-        border-radius: 10px;
-        padding: 1.25rem;
-      }
-      .panel-pos h2 {
-        margin-top: 0;
-        font-size: 1.15rem;
-        border-bottom: 1px solid var(--borde);
-        padding-bottom: 0.6rem;
-      }
-      .resumen-totales {
-        background: var(--bg-cabecera-tabla);
-        padding: 1rem;
-        border-radius: 8px;
-        margin-top: 1rem;
-      }
-      .fila-total {
-        display: flex;
-        justify-content: space-between;
-        margin-bottom: 0.4rem;
-        color: var(--texto-secundario);
-      }
-      .fila-total.grande {
-        font-size: 1.3rem;
-        font-weight: 700;
-        color: var(--texto-principal);
-        border-top: 1px solid var(--borde);
-        padding-top: 0.5rem;
-        margin-top: 0.5rem;
-      }
-      @media (max-width: 900px) {
-        .pos-grid {
-          grid-template-columns: 1fr;
-        }
-      }
-    </style>
-  </head>
-  <body>
-    <main class="contenedor" style="max-width: 1250px">
-      <header class="cabecera">
-        <div>
-          <h1>Punto de Venta (POS) y Comprobantes</h1>
-          <p>
-            Emisión de Boletas/Facturas, asignación de números de serie y pagos
-            mixtos
-          </p>
+    }
+  </style>
+</head>
+
+<body>
+  <main class="contenedor" style="max-width: 1250px">
+    <header class="cabecera">
+      <div>
+        <h1>Punto de Venta (POS) y Comprobantes</h1>
+        <p>
+          Emisión de Boletas/Facturas, asignación de números de serie y pagos
+          mixtos
+        </p>
+      </div>
+      <button id="btnNuevoCliente" class="btn btn-secundario">
+        + Nuevo Cliente
+      </button>
+    </header>
+
+    <div id="alerta" class="alerta oculto"></div>
+
+    <!-- ZONA SUPERIOR: NUEVA VENTA -->
+    <section class="pos-grid">
+      <!-- Columna Izquierda: Selector de productos y carrito -->
+      <div class="panel-pos">
+        <h2>1. Selección de Productos</h2>
+
+        <div class="grid-2">
+          <div class="campo">
+            <label for="pos_almacen">Sede / Tienda que vende *</label>
+            <select id="pos_almacen"></select>
+          </div>
+          <div class="campo">
+            <label for="pos_producto">Producto en Stock *</label>
+            <select id="pos_producto"></select>
+          </div>
         </div>
-        <button id="btnNuevoCliente" class="btn btn-secundario">
-          + Nuevo Cliente
-        </button>
-      </header>
 
-      <div id="alerta" class="alerta oculto"></div>
+        <div class="grid-2" style="align-items: end">
+          <div class="campo" id="grupoSeriePOS" style="display: none">
+            <label for="pos_serie">Número de Serie (S/N) Disponible *</label>
+            <select id="pos_serie"></select>
+          </div>
+          <div class="campo" id="grupoCantidadPOS">
+            <label for="pos_cantidad">Cantidad *</label>
+            <input type="number" id="pos_cantidad" min="1" value="1" />
+          </div>
+          <div class="campo">
+            <button type="button" id="btnAgregarItem" class="btn btn-primario" style="width: 100%">
+              + Agregar al Carrito
+            </button>
+          </div>
+        </div>
 
-      <!-- ZONA SUPERIOR: NUEVA VENTA -->
-      <section class="pos-grid">
-        <!-- Columna Izquierda: Selector de productos y carrito -->
-        <div class="panel-pos">
-          <h2>1. Selección de Productos</h2>
+        <div class="tarjeta-tabla" style="margin-top: 1rem">
+          <table>
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Serie (S/N)</th>
+                <th>Cant.</th>
+                <th>P. Unit</th>
+                <th>Subtotal</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="tablaCarrito">
+              <tr>
+                <td colspan="6" style="text-align: center; color: var(--texto-secundario)">
+                  Carrito vacío
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Columna Derecha: Datos de comprobante y pago -->
+      <div class="panel-pos">
+        <h2>2. Comprobante y Pago</h2>
+        <form id="formVenta">
+          <div class="grid-2">
+            <div class="campo">
+              <label for="pos_comprobante">Comprobante *</label>
+              <select id="pos_comprobante" required>
+                <option value="BOLETA">BOLETA (B001)</option>
+                <option value="FACTURA">FACTURA (F001)</option>
+                <option value="NOTA_VENTA">NOTA DE VENTA (NV01)</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="pos_vendedor">Vendedor *</label>
+              <select id="pos_vendedor" required></select>
+            </div>
+          </div>
+
+          <div class="campo">
+            <label for="pos_cliente">Cliente (DNI / RUC) *</label>
+            <select id="pos_cliente" required></select>
+          </div>
 
           <div class="grid-2">
             <div class="campo">
-              <label for="pos_almacen">Sede / Tienda que vende *</label>
-              <select id="pos_almacen"></select>
+              <label for="pos_metodo_pago">Método de Pago *</label>
+              <select id="pos_metodo_pago" required></select>
             </div>
             <div class="campo">
-              <label for="pos_producto">Producto en Stock *</label>
-              <select id="pos_producto"></select>
+              <label for="pos_operacion">N° Operación / Voucher</label>
+              <input type="text" id="pos_operacion" placeholder="Opcional (Yape/POS)" />
             </div>
           </div>
 
-          <div class="grid-2" style="align-items: end">
-            <div class="campo" id="grupoSeriePOS" style="display: none">
-              <label for="pos_serie">Número de Serie (S/N) Disponible *</label>
-              <select id="pos_serie"></select>
+          <div class="resumen-totales">
+            <div class="fila-total">
+              <span>Op. Gravada (Subtotal):</span>
+              <span id="lblSubtotal">S/ 0.00</span>
             </div>
-            <div class="campo" id="grupoCantidadPOS">
-              <label for="pos_cantidad">Cantidad *</label>
-              <input type="number" id="pos_cantidad" min="1" value="1" />
+            <div class="fila-total">
+              <span>IGV (18%):</span> <span id="lblIgv">S/ 0.00</span>
             </div>
-            <div class="campo">
-              <button
-                type="button"
-                id="btnAgregarItem"
-                class="btn btn-primario"
-                style="width: 100%"
-              >
-                + Agregar al Carrito
-              </button>
+            <div class="fila-total grande">
+              <span>TOTAL A PAGAR:</span> <span id="lblTotal">S/ 0.00</span>
             </div>
           </div>
 
-          <div class="tarjeta-tabla" style="margin-top: 1rem">
-            <table>
-              <thead>
-                <tr>
-                  <th>Producto</th>
-                  <th>Serie (S/N)</th>
-                  <th>Cant.</th>
-                  <th>P. Unit</th>
-                  <th>Subtotal</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody id="tablaCarrito">
-                <tr>
-                  <td
-                    colspan="6"
-                    style="text-align: center; color: var(--texto-secundario)"
-                  >
-                    Carrito vacío
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Columna Derecha: Datos de comprobante y pago -->
-        <div class="panel-pos">
-          <h2>2. Comprobante y Pago</h2>
-          <form id="formVenta">
-            <div class="grid-2">
-              <div class="campo">
-                <label for="pos_comprobante">Comprobante *</label>
-                <select id="pos_comprobante" required>
-                  <option value="BOLETA">BOLETA (B001)</option>
-                  <option value="FACTURA">FACTURA (F001)</option>
-                  <option value="NOTA_VENTA">NOTA DE VENTA (NV01)</option>
-                </select>
-              </div>
-              <div class="campo">
-                <label for="pos_vendedor">Vendedor *</label>
-                <select id="pos_vendedor" required></select>
-              </div>
-            </div>
-
-            <div class="campo">
-              <label for="pos_cliente">Cliente (DNI / RUC) *</label>
-              <select id="pos_cliente" required></select>
-            </div>
-
-            <div class="grid-2">
-              <div class="campo">
-                <label for="pos_metodo_pago">Método de Pago *</label>
-                <select id="pos_metodo_pago" required></select>
-              </div>
-              <div class="campo">
-                <label for="pos_operacion">N° Operación / Voucher</label>
-                <input
-                  type="text"
-                  id="pos_operacion"
-                  placeholder="Opcional (Yape/POS)"
-                />
-              </div>
-            </div>
-
-            <div class="resumen-totales">
-              <div class="fila-total">
-                <span>Op. Gravada (Subtotal):</span>
-                <span id="lblSubtotal">S/ 0.00</span>
-              </div>
-              <div class="fila-total">
-                <span>IGV (18%):</span> <span id="lblIgv">S/ 0.00</span>
-              </div>
-              <div class="fila-total grande">
-                <span>TOTAL A PAGAR:</span> <span id="lblTotal">S/ 0.00</span>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              class="btn btn-primario"
-              style="
+          <button type="submit" class="btn btn-primario" style="
                 width: 100%;
                 margin-top: 1rem;
                 padding: 0.85rem;
                 font-size: 1rem;
-              "
-            >
-              Emitir Comprobante y Descontar Stock
-            </button>
-          </form>
-        </div>
-      </section>
-
-      <!-- ZONA INFERIOR: HISTORIAL DE VENTAS -->
-      <h2 style="margin-bottom: 0.8rem">Últimas Ventas Emitidas</h2>
-      <section class="tarjeta-tabla">
-        <table>
-          <thead>
-            <tr>
-              <th>Comprobante</th>
-              <th>Fecha</th>
-              <th>Cliente</th>
-              <th>Sede / Vendedor</th>
-              <th>Total</th>
-              <th>Estado</th>
-              <th class="texto-derecha">Detalle</th>
-            </tr>
-          </thead>
-          <tbody id="tablaVentas"></tbody>
-        </table>
-      </section>
-    </main>
-
-    <!-- Modal Nuevo Cliente -->
-    <dialog id="modalCliente" class="modal" style="max-width: 460px">
-      <form id="formCliente">
-        <h2>Registrar Nuevo Cliente</h2>
-        <div class="grid-2">
-          <div class="campo">
-            <label for="cli_tipo">Tipo Doc. *</label>
-            <select id="cli_tipo" required>
-              <option value="DNI">DNI</option>
-              <option value="RUC">RUC (Empresa)</option>
-              <option value="CE">Carnet Extranjería</option>
-            </select>
-          </div>
-          <div class="campo">
-            <label for="cli_num">N° Documento *</label>
-            <input
-              type="text"
-              id="cli_num"
-              required
-              maxlength="15"
-              placeholder="8 o 11 dígitos"
-            />
-          </div>
-        </div>
-        <div class="campo">
-          <label for="cli_nombre">Nombre Completo o Razón Social *</label>
-          <input type="text" id="cli_nombre" required maxlength="150" />
-        </div>
-        <div class="campo">
-          <label for="cli_direccion"
-            >Dirección Fiscal (Obligatoria para Factura)</label
-          >
-          <input type="text" id="cli_direccion" maxlength="200" />
-        </div>
-        <div class="grid-2">
-          <div class="campo">
-            <label for="cli_telefono">Teléfono</label>
-            <input type="text" id="cli_telefono" maxlength="20" />
-          </div>
-          <div class="campo">
-            <label for="cli_email">Correo</label>
-            <input type="email" id="cli_email" maxlength="120" />
-          </div>
-        </div>
-        <div class="modal-acciones">
-          <button
-            type="button"
-            class="btn btn-secundario"
-            onclick="modalCliente.close()"
-          >
-            Cancelar
+              ">
+            Emitir Comprobante y Descontar Stock
           </button>
-          <button type="submit" class="btn btn-primario">
-            Guardar Cliente
-          </button>
-        </div>
-      </form>
-    </dialog>
-
-    <!-- Modal Ver Detalle de Venta -->
-    <dialog id="modalDetalleVenta" class="modal" style="max-width: 600px">
-      <h2 id="tituloDetalleVenta">Detalle de Comprobante</h2>
-      <div class="tarjeta-tabla">
-        <table>
-          <thead>
-            <tr>
-              <th>Producto</th>
-              <th>Serie</th>
-              <th>Cant.</th>
-              <th>Subtotal</th>
-            </tr>
-          </thead>
-          <tbody id="tablaDetalleItems"></tbody>
-        </table>
+        </form>
       </div>
-      <div
-        id="infoPagosVenta"
-        style="
+    </section>
+
+    <!-- ZONA INFERIOR: HISTORIAL DE VENTAS -->
+    <h2 style="margin-bottom: 0.8rem">Últimas Ventas Emitidas</h2>
+    <section class="tarjeta-tabla">
+      <table>
+        <thead>
+          <tr>
+            <th>Comprobante</th>
+            <th>Fecha</th>
+            <th>Cliente</th>
+            <th>Sede / Vendedor</th>
+            <th>Total</th>
+            <th>Estado</th>
+            <th class="texto-derecha">Detalle</th>
+          </tr>
+        </thead>
+        <tbody id="tablaVentas"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <!-- Modal Nuevo Cliente -->
+  <dialog id="modalCliente" class="modal" style="max-width: 460px">
+    <form id="formCliente">
+      <h2>Registrar Nuevo Cliente</h2>
+      <div class="grid-2">
+        <div class="campo">
+          <label for="cli_tipo">Tipo Doc. *</label>
+          <select id="cli_tipo" required>
+            <option value="DNI">DNI</option>
+            <option value="RUC">RUC (Empresa)</option>
+            <option value="CE">Carnet Extranjería</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="cli_num">N° Documento *</label>
+          <input type="text" id="cli_num" required maxlength="15" placeholder="8 o 11 dígitos" />
+        </div>
+      </div>
+      <div class="campo">
+        <label for="cli_nombre">Nombre Completo o Razón Social *</label>
+        <input type="text" id="cli_nombre" required maxlength="150" />
+      </div>
+      <div class="campo">
+        <label for="cli_direccion">Dirección Fiscal (Obligatoria para Factura)</label>
+        <input type="text" id="cli_direccion" maxlength="200" />
+      </div>
+      <div class="grid-2">
+        <div class="campo">
+          <label for="cli_telefono">Teléfono</label>
+          <input type="text" id="cli_telefono" maxlength="20" />
+        </div>
+        <div class="campo">
+          <label for="cli_email">Correo</label>
+          <input type="email" id="cli_email" maxlength="120" />
+        </div>
+      </div>
+      <div class="modal-acciones">
+        <button type="button" class="btn btn-secundario" onclick="modalCliente.close()">
+          Cancelar
+        </button>
+        <button type="submit" class="btn btn-primario">
+          Guardar Cliente
+        </button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal Ver Detalle de Venta -->
+  <dialog id="modalDetalleVenta" class="modal" style="max-width: 600px">
+    <h2 id="tituloDetalleVenta">Detalle de Comprobante</h2>
+    <div class="tarjeta-tabla">
+      <table>
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th>Serie</th>
+            <th>Cant.</th>
+            <th>Subtotal</th>
+          </tr>
+        </thead>
+        <tbody id="tablaDetalleItems"></tbody>
+      </table>
+    </div>
+    <div id="infoPagosVenta" style="
           margin-top: 1rem;
           font-size: 0.9rem;
           color: var(--texto-secundario);
-        "
-      ></div>
-      <div class="modal-acciones">
-        <button
-          type="button"
-          class="btn btn-secundario"
-          onclick="modalDetalleVenta.close()"
-        >
-          Cerrar
-        </button>
-      </div>
-    </dialog>
+        "></div>
+    <div class="modal-acciones">
+      <button type="button" id="btnImprimirTicketModal" class="btn btn-primario">Imprimir Ticket / PDF</button>
+      <button type="button" class="btn btn-secundario" onclick="modalDetalleVenta.close()">
+        Cerrar
+      </button>
+    </div>
+  </dialog>
 
-    <script src="../shared/utils.js"></script>
-    <script src="app.js"></script>
-  </body>
+  <script src="../shared/utils.js"></script>
+  <script src="app.js"></script>
+</body>
+
 </html>

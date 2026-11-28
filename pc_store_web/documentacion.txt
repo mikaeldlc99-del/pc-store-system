@@ -212,3 +212,30 @@ git remote add origin https://github.com/mikaeldlc99-del/pc-store-system.git
 git branch -M main
 git push -u origin main
 
+Vamos con la primera mejora pendiente: Login y Control de Sesión de Empleados, respetando tu preferencia de HTML primero y JavaScript después.
+Con esto:
+1. Ninguna pantalla podrá abrirse sin iniciar sesión (redirige automáticamente a /login/).
+2. Validará el correo y la contraseña encriptada (bcryptjs) directamente contra tu tabla empleados en MySQL.
+3. Mostrará el nombre y cargo del usuario logueado en la barra superior junto con un botón Salir.
+
+
+Ahora vamos con la última mejora pendiente para cerrar el sistema: Impresión de Ticket / Comprobante PDF en el Punto de Venta (POS), respetando el orden: HTML primero y JavaScript después.
+Usaremos una ventana limpia en formato Ticket Térmico de 80mm que abre automáticamente el diálogo nativo de impresión del navegador (window.print()), permitiéndote tanto imprimirlo directo en ticketera como guardarlo en PDF sin librerías externas.
+
+
+1. Código HTML (public/ventas/index.html)
+
+En tu archivo public/ventas/index.html, busca el cierre del modal modalDetalleVenta (al final del archivo) y agrega el botón "Imprimir Ticket / PDF" junto al botón Cerrar:
+
+
+2. Código JavaScript
+
+
+A. Ruta para obtener los datos completos del ticket en server.js
+
+Pega este endpoint en server.js justo debajo de app.get('/api/ventas/:id', ...) (antes de app.post('/api/ventas', ...)):
+
+
+B. Retornar el ventaId al emitir la venta en server.js
+
+En tu ruta app.post('/api/ventas', ...) de server.js, busca la línea final res.status(201).json({ ... }) y agrégale ventaId: ventaId para que el POS pueda abrir el ticket al instante:

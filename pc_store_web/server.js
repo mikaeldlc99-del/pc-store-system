@@ -573,6 +573,51 @@ app.get('/api/ventas/:id', async (req, res) => {
     }
 });
 
+
+// Obtener datos completos de una venta para imprimir Ticket / PDF
+app.get('/api/ventas/:id/ticket', async (req, res) => {
+    const { id } = req.params;
+    try {
+        const [[cabecera]] = await pool.query(`
+            SELECT v.id, v.tipo_comprobante, v.serie_comprobante,
+                   LPAD(v.correlativo_comprobante, 6, '0') AS correlativo,
+                   DATE_FORMAT(v.fecha_venta, '%d/%m/%Y %H:%i:%s') AS fecha,
+                   v.subtotal, v.igv, v.total,
+                   c.tipo_documento, c.numero_documento, c.nombre_razon_social AS cliente, c.direccion_fiscal,
+                   a.nombre AS almacen, a.direccion AS almacen_direccion, a.telefono AS almacen_telefono,
+                   CONCAT(e.nombres, ' ', e.apellidos) AS vendedor
+            FROM ventas v
+            INNER JOIN clientes c ON v.cliente_id = c.id
+            INNER JOIN almacenes a ON v.almacen_id = a.id
+            INNER JOIN empleados e ON v.empleado_id = e.id
+            WHERE v.id = ?
+        `, [id]);
+
+        const [items] = await pool.query(`
+            SELECT dv.cantidad, dv.precio_unitario, dv.subtotal_linea,
+                   p.sku, p.nombre AS producto, p.garantia_meses, ps.numero_serie
+            FROM detalle_ventas dv
+            INNER JOIN productos p ON dv.producto_id = p.id
+            LEFT JOIN productos_series ps ON dv.serie_id = ps.id
+            WHERE dv.venta_id = ?
+        `, [id]);
+
+        const [pagos] = await pool.query(`
+            SELECT pv.monto, pv.numero_operacion, mp.nombre AS metodo
+            FROM pagos_venta pv
+            INNER JOIN metodos_pago mp ON pv.metodo_pago_id = mp.id
+            WHERE pv.venta_id = ?
+        `, [id]);
+
+        res.json({ cabecera, items, pagos });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+
+
+
 // 6. REGISTRAR NUEVA VENTA COMPLETA (Cabecera + Detalle + Pagos con Transacción)
 app.post('/api/ventas', async (req, res) => {
     const { almacen_id, cliente_id, empleado_id, tipo_comprobante, items, pagos } = req.body;
@@ -625,6 +670,7 @@ app.post('/api/ventas', async (req, res) => {
 
         await conn.commit();
         res.status(201).json({
+            ventaId: ventaId,
             mensaje: `Venta ${serie}-${String(correlativo).padStart(6, '0')} emitida correctamente.`
         });
     } catch (error) {
@@ -914,6 +960,49 @@ app.get('/api/dashboard', async (req, res) => {
     }
 });
 
+// ==========================================================
+// RUTA DE AUTENTICACIÓN (LOGIN DE EMPLEADOS)
+// ==========================================================
+app.post('/api/login', async (req, res) => {
+    const { email, password } = req.body;
+    try {
+        const sql = `
+            SELECT e.id, e.nombres, e.apellidos, e.email, e.password_hash, e.activo,
+                   c.nombre AS cargo
+            FROM empleados e
+            INNER JOIN cargos c ON e.cargo_id = c.id
+            WHERE e.email = ?
+        `;
+        const [filas] = await pool.query(sql, [email]);
+
+        if (filas.length === 0) {
+            return res.status(401).json({ error: 'Correo o contraseña incorrectos.' });
+        }
+
+        const emp = filas[0];
+        if (!emp.activo) {
+            return res.status(403).json({ error: 'Tu usuario se encuentra inactivo. Contacta al administrador.' });
+        }
+
+        // Comparar contraseña ingresada con el hash encriptado en MySQL
+        const esValida = await bcrypt.compare(password, emp.password_hash);
+        if (!esValida) {
+            return res.status(401).json({ error: 'Correo o contraseña incorrectos.' });
+        }
+
+        res.json({
+            usuario: {
+                id: emp.id,
+                nombres: emp.nombres,
+                apellidos: emp.apellidos,
+                email: emp.email,
+                cargo: emp.cargo
+            }
+        });
+    } catch (error) {
+        res.status(500).json({ error: 'Error en servidor: ' + error.message });
+    }
+});
 
 
 

@@ -224,6 +224,7 @@ document.getElementById('formVenta').addEventListener('submit', async (e) => {
     const data = await res.json();
     if (res.ok) {
         mostrarAlerta(data.mensaje);
+        imprimirTicket(data.ventaId); // <-- Abre el ticket PDF automáticamente al vender
         carrito = [];
         renderizarCarrito();
         document.getElementById('pos_operacion').value = '';
@@ -251,11 +252,17 @@ async function cargarHistorialVentas() {
                 <div>${escaparHTML(v.almacen)}</div>
                 <small style="color:var(--texto-secundario)">Vend: ${escaparHTML(v.vendedor)}</small>
             </td>
-
-            S/ ${parseFloat(v.total).toFixed(2)}
-${v.estado}
-`).join('');
+            <td><strong>S/ ${parseFloat(v.total).toFixed(2)}</strong></td>
+            <td><span class="badge badge-activo">${v.estado}</span></td>
+            <td class="texto-derecha">
+                <button class="btn btn-editar" onclick="verDetalleVenta(${v.id}, '${v.serie_comprobante}-${v.correlativo}')">Ver</button>
+                <button class="btn btn-secundario" style="padding:0.4rem 0.7rem; font-size:0.82rem;" onclick="imprimirTicket(${v.id})">Ticket</button>
+            </td>
+        </tr>
+    `).join('');
 }
+
+
 async function verDetalleVenta(id, nroDoc) {
     document.getElementById('tituloDetalleVenta').textContent = `Detalle Comprobante ${nroDoc}`;
     const res = await fetch(`/api/ventas/${id}`);
@@ -308,3 +315,90 @@ document.getElementById('formCliente').addEventListener('submit', async (e) => {
         mostrarAlerta(data.error, true);
     }
 });
+
+
+let ventaActualModalId = null;
+
+// Modifica el inicio de verDetalleVenta para guardar el ID actual
+const verDetalleOriginal = verDetalleVenta;
+verDetalleVenta = async function(id, nroDoc) {
+    ventaActualModalId = id;
+    await verDetalleOriginal(id, nroDoc);
+};
+
+document.getElementById('btnImprimirTicketModal').addEventListener('click', () => {
+    if (ventaActualModalId) imprimirTicket(ventaActualModalId);
+});
+
+// Genera e imprime el Ticket Térmico 80mm / PDF
+async function imprimirTicket(ventaId) {
+    const res = await fetch('/api/ventas/' + ventaId + '/ticket');
+    const { cabecera, items, pagos } = await res.json();
+
+    const filasItems = items.map(i => {
+        const sn = i.numero_serie ? '<br><small>S/N: ' + escaparHTML(i.numero_serie) + ' (Gar: ' + i.garantia_meses + 'm)</small>' : '';
+        return '<tr>' +
+            '<td style="padding:4px 0;">' + i.cantidad + 'x ' + escaparHTML(i.producto) + sn + '</td>' +
+            '<td style="text-align:right; vertical-align:top;">S/ ' + parseFloat(i.subtotal_linea).toFixed(2) + '</td>' +
+        '</tr>';
+    }).join('');
+
+    const filasPagos = pagos.map(p =>
+        '<div>' + escaparHTML(p.metodo) + ': S/ ' + parseFloat(p.monto).toFixed(2) +
+        (p.numero_operacion ? ' (Op: ' + escaparHTML(p.numero_operacion) + ')' : '') + '</div>'
+    ).join('');
+
+    const ventana = window.open('', '_blank', 'width=380,height=650');
+    ventana.document.write(
+        '<!DOCTYPE html><html><head><title>Ticket ' + cabecera.serie_comprobante + '-' + cabecera.correlativo + '</title>' +
+        '<style>' +
+            '@page { margin: 4mm; }' +
+            'body { font-family: "Courier New", monospace; width: 76mm; margin: 0 auto; font-size: 12px; color: #000; }' +
+            '.centro { text-align: center; }' +
+            '.linea { border-top: 1px dashed #000; margin: 8px 0; }' +
+            'table { width: 100%; border-collapse: collapse; }' +
+            '.totales td { padding: 2px 0; }' +
+        '</style></head><body>' +
+            '<div class="centro">' +
+                '<strong style="font-size:15px;">PC STORE PERÚ S.A.C.</strong><br>' +
+                'RUC: 20601234567<br>' +
+                escaparHTML(cabecera.almacen) + '<br>' +
+                escaparHTML(cabecera.almacen_direccion || '') + '<br>' +
+                'Tel: ' + escaparHTML(cabecera.almacen_telefono || '-') +
+            '</div>' +
+            '<div class="linea"></div>' +
+            '<div class="centro">' +
+                '<strong>' + cabecera.tipo_comprobante + ' ELECTRÓNICA</strong><br>' +
+                '<strong>' + cabecera.serie_comprobante + '-' + cabecera.correlativo + '</strong>' +
+            '</div>' +
+            '<div class="linea"></div>' +
+            '<div>' +
+                '<strong>Fecha:</strong> ' + cabecera.fecha + '<br>' +
+                '<strong>Cliente:</strong> ' + escaparHTML(cabecera.cliente) + '<br>' +
+                '<strong>' + cabecera.tipo_documento + ':</strong> ' + cabecera.numero_documento + '<br>' +
+                (cabecera.direccion_fiscal ? '<strong>Dir:</strong> ' + escaparHTML(cabecera.direccion_fiscal) + '<br>' : '') +
+                '<strong>Cajero:</strong> ' + escaparHTML(cabecera.vendedor) +
+            '</div>' +
+            '<div class="linea"></div>' +
+            '<table>' +
+                '<thead><tr><th style="text-align:left;">DESCRIPCIÓN</th><th style="text-align:right;">IMPORTE</th></tr></thead>' +
+                '<tbody>' + filasItems + '</tbody>' +
+            '</table>' +
+            '<div class="linea"></div>' +
+            '<table class="totales">' +
+                '<tr><td>OP. GRAVADA:</td><td style="text-align:right;">S/ ' + parseFloat(cabecera.subtotal).toFixed(2) + '</td></tr>' +
+                '<tr><td>IGV (18%):</td><td style="text-align:right;">S/ ' + parseFloat(cabecera.igv).toFixed(2) + '</td></tr>' +
+                '<tr style="font-size:14px;"><td><strong>TOTAL A PAGAR:</strong></td><td style="text-align:right;"><strong>S/ ' + parseFloat(cabecera.total).toFixed(2) + '</strong></td></tr>' +
+            '</table>' +
+            '<div class="linea"></div>' +
+            '<div><strong>FORMA DE PAGO:</strong>' + filasPagos + '</div>' +
+            '<div class="linea"></div>' +
+            '<div class="centro" style="font-size:11px;">' +
+                'Conserve este comprobante para hacer efectiva su garantía.<br>' +
+                '¡Gracias por su compra en PC Store!' +
+            '</div>' +
+            '<script>window.onload = function() { window.print(); };<\/script>' +
+        '</body></html>'
+    );
+    ventana.document.close();
+}
