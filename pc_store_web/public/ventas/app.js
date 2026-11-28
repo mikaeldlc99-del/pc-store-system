@@ -397,7 +397,10 @@ async function imprimirTicket(ventaId) {
                 'Conserve este comprobante para hacer efectiva su garantía.<br>' +
                 '¡Gracias por su compra en PC Store!' +
             '</div>' +
-            '<script>window.onload = function() { window.print(); };<\/script>' +
+            '<script>' +
+                'window.onload = function() { window.print(); };' +
+                'window.onafterprint = function() { window.close(); };' +
+            '<\/script>' +
         '</body></html>'
     );
     ventana.document.close();
